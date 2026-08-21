@@ -1,95 +1,49 @@
-"use client";
-
-import { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { Heart, MapPin, Clock, ShieldCheck, Sparkles } from "lucide-react";
+import { MapPin, Tag, ChevronLeft } from "lucide-react";
+import { ListingItem } from "@/data/mockData";
 
-export interface ListingItem {
-  id: number;
-  title: string;
-  category: string;
-  price: string;
-  location: string;
-  time: string;
-  image: string;
-  delivery: boolean;
-}
+export type { ListingItem };
 
-interface ListingCardProps {
+export default function ListingCard({
+  item,
+  viewMode = "grid",
+}: {
   item: ListingItem;
-  viewMode: "grid" | "list";
-}
-
-export default function ListingCard({ item, viewMode }: ListingCardProps) {
-  const [isLiked, setIsLiked] = useState(false);
-
-  const toggleLike = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsLiked(!isLiked);
-  };
-
-  if (viewMode === "grid") {
+  viewMode?: "grid" | "list";
+}) {
+  if (viewMode === "list") {
     return (
       <Link
         href={`/listing/${item.id}`}
-        className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 hover:border-blue-300 shadow-2xs hover:shadow-xl transition-all duration-300 group flex flex-col cursor-pointer w-full hover:-translate-y-1.5 relative"
+        className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#00aaff] shadow-2xs hover:shadow-md transition-all duration-200 flex items-center justify-between gap-4 group cursor-pointer"
       >
-        {/* الصورة */}
-        <div className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden">
-          <img
-            src={item.image}
-            alt={item.title}
-            className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-500 ease-out"
-          />
-          
-          {/* شارة التوصيل */}
-          {item.delivery && (
-            <span className="absolute top-2.5 right-2.5 bg-[#00aaff]/90 backdrop-blur-md text-white text-[10px] font-black px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              توصيل متاح
-            </span>
-          )}
-
-          {/* زر المفضلة التفاعلي */}
-          <button
-            onClick={toggleLike}
-            className={`absolute top-2.5 left-2.5 p-2 rounded-xl backdrop-blur-md transition-all duration-200 shadow-sm cursor-pointer ${
-              isLiked
-                ? "bg-white text-red-500 scale-110"
-                : "bg-black/30 text-white hover:bg-white hover:text-red-500"
-            }`}
-          >
-            <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500" : ""}`} />
-          </button>
-        </div>
-
-        {/* معلومات البطاقة */}
-        <div className="p-4 flex flex-col justify-between flex-1 gap-3">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-lg font-black text-[#00aaff] tracking-tight">
-                {item.price}
-              </span>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                {item.category}
-              </span>
-            </div>
-            
-            <h3 className="text-xs font-black text-slate-800 line-clamp-2 leading-relaxed group-hover:text-[#00aaff] transition-colors duration-200">
+        <div className="flex items-center gap-4 flex-1">
+          <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-400 group-hover:border-[#00aaff] transition">
+            <Tag className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm font-black text-slate-900 group-hover:text-[#00aaff] transition line-clamp-1">
               {item.title}
             </h3>
+            <div className="flex items-center gap-3 text-xs font-bold text-slate-400">
+              <span className="flex items-center gap-1 text-slate-600">
+                <MapPin className="w-3.5 h-3.5 text-[#00aaff]" />
+                <span>{item.location}</span>
+              </span>
+              <span>•</span>
+              <span>{item.category}</span>
+            </div>
           </div>
+        </div>
 
-          <div className="text-[11px] font-bold text-slate-400 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-slate-500 line-clamp-1">
-              <MapPin className="w-3.5 h-3.5 text-[#00aaff] shrink-0" />
-              {item.location}
-            </span>
-            <span className="flex items-center gap-1 shrink-0 text-slate-400">
-              <Clock className="w-3 h-3" />
-              {item.time}
-            </span>
-          </div>
+        <div className="text-left shrink-0">
+          <span className="text-sm font-black text-emerald-600 block">
+            {item.price} {item.currency === "USD" ? "$" : "ل.س"}
+          </span>
+          {item.isNegotiable && (
+            <span className="text-[10px] font-bold text-slate-400">قابل للتفاوض</span>
+          )}
         </div>
       </Link>
     );
@@ -98,61 +52,38 @@ export default function ListingCard({ item, viewMode }: ListingCardProps) {
   return (
     <Link
       href={`/listing/${item.id}`}
-      className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 hover:border-blue-300 shadow-2xs hover:shadow-md transition-all duration-300 group flex flex-row items-center p-3.5 gap-4 cursor-pointer w-full hover:-translate-y-0.5 relative"
+      className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#00aaff] shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between group cursor-pointer"
     >
-      <div className="relative w-40 sm:w-48 h-32 shrink-0 bg-slate-100 rounded-xl overflow-hidden">
-        <img
-          src={item.image}
-          alt={item.title}
-          className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-500 ease-out"
-        />
-        {item.delivery && (
-          <span className="absolute top-2 right-2 bg-[#00aaff]/90 backdrop-blur-md text-white text-[10px] font-black px-2 py-0.5 rounded-md shadow-sm">
-            توصيل متاح
-          </span>
-        )}
-      </div>
-
-      <div className="flex-1 flex flex-col justify-between h-full py-1">
-        <div>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-black text-[#00aaff]">
-                {item.price}
-              </span>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                {item.category}
-              </span>
-            </div>
-            
-            <button
-              onClick={toggleLike}
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
-                isLiked ? "bg-red-50 text-red-500" : "text-slate-400 hover:text-red-500 hover:bg-slate-100"
-              }`}
-            >
-              <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500" : ""}`} />
-            </button>
-          </div>
-
-          <h3 className="text-sm font-black text-slate-800 line-clamp-2 mt-1.5 group-hover:text-[#00aaff] transition-colors">
-            {item.title}
-          </h3>
+      <div className="space-y-3">
+        <div className="w-full h-36 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 group-hover:border-[#00aaff] transition relative overflow-hidden">
+          <Tag className="w-8 h-8" />
+          {item.isNegotiable && (
+            <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md shadow-xs">
+              قابل للتفاوض
+            </span>
+          )}
         </div>
 
-        <div className="text-xs font-bold text-slate-400 flex items-center gap-5 pt-2.5 border-t border-slate-100 mt-2">
-          <span className="flex items-center gap-1.5 text-slate-500">
-            <MapPin className="w-3.5 h-3.5 text-[#00aaff]" />
-            {item.location}
+        <div>
+          <div className="flex justify-between items-start gap-2 mb-1">
+            <h3 className="text-xs font-black text-slate-900 group-hover:text-[#00aaff] transition line-clamp-2 leading-snug">
+              {item.title}
+            </h3>
+          </div>
+          <span className="text-sm font-black text-emerald-600 block">
+            {item.price} {item.currency === "USD" ? "$" : "ل.س"}
           </span>
-          <span className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
-            {item.time}
-          </span>
-          <span className="hidden sm:flex items-center gap-1 text-emerald-600 font-extrabold mr-auto text-[11px]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            معتمد
-          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 pt-3 mt-3 border-t border-slate-100">
+        <div className="flex items-center gap-1 text-slate-600">
+          <MapPin className="w-3 h-3 text-[#00aaff]" />
+          <span className="truncate max-w-[100px]">{item.location}</span>
+        </div>
+        <div className="flex items-center gap-0.5 text-slate-500">
+          <span>{item.category}</span>
+          <ChevronLeft className="w-3 h-3 text-slate-300 group-hover:text-[#00aaff]" />
         </div>
       </div>
     </Link>
