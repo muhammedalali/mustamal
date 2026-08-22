@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FileText, BadgeDollarSign, Phone, MessageCircle, Handshake, Check } from "lucide-react";
+import { FileText, BadgeDollarSign, Handshake, Check } from "lucide-react";
 import { useListing } from "@/context/ListingContext";
 import { generalItemConditions } from "@/data/categoryFields";
 
@@ -17,8 +17,6 @@ export default function StepPricingContact() {
     currencyHasError,
     isCurrencyDropdownOpen,
     setIsCurrencyDropdownOpen,
-    contactMethod,
-    setContactMethod,
     triggerSuccessLaser,
     isCarCategory,
   } = useListing();
@@ -206,87 +204,6 @@ export default function StepPricingContact() {
               <span>السعر قابل للتفاوض البسيط (مداكشة / بازار)</span>
             </label>
           </div>
-        </div>
-      </div>
-
-      {/* طرق التواصل */}
-      <div className="space-y-3.5 pt-4 border-t-2 border-slate-100">
-        <span className="text-sm font-black text-slate-900 block">طريقة الاتصال والتواصل المفضلة :</span>
-        
-        <div className="grid grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() => setContactMethod("both")}
-            className={`p-4 rounded-2xl border-2 font-black text-xs flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer ${
-              contactMethod === "both"
-                ? "bg-slate-900 text-white border-slate-900 shadow-md"
-                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            <div className="flex items-center gap-1">
-              <Phone className="w-4 h-4 text-blue-400" />
-              <MessageCircle className="w-4 h-4 text-emerald-400" />
-            </div>
-            <span>اتصال + واتساب</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setContactMethod("phone")}
-            className={`p-4 rounded-2xl border-2 font-black text-xs flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer ${
-              contactMethod === "phone"
-                ? "bg-blue-600 text-white border-blue-600 shadow-md ring-4 ring-blue-100"
-                : "bg-blue-50/60 text-blue-700 border-blue-200 hover:bg-blue-50"
-            }`}
-          >
-            <Phone className="w-4 h-4" />
-            <span>اتصال فقط</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setContactMethod("whatsapp")}
-            className={`p-4 rounded-2xl border-2 font-black text-xs flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer ${
-              contactMethod === "whatsapp"
-                ? "bg-emerald-600 text-white border-emerald-600 shadow-md ring-4 ring-emerald-100"
-                : "bg-emerald-50/60 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
-            }`}
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>واتساب فقط</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-          {(contactMethod === "both" || contactMethod === "phone") && (
-            <div className="relative">
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-blue-500">
-                <Phone className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                value={formData.contactPhone}
-                onChange={(e) => updateField("contactPhone", e.target.value)}
-                placeholder="رقم الهاتف: 09xxxxxxxx"
-                className="w-full h-14 bg-white rounded-2xl pr-12 pl-4 border-2 border-slate-300 focus:border-[#00aaff] text-sm font-black text-slate-900 outline-none focus:ring-4 focus:ring-[#00aaff]/15 transition"
-              />
-            </div>
-          )}
-
-          {(contactMethod === "both" || contactMethod === "whatsapp") && (
-            <div className="relative">
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-500">
-                <MessageCircle className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                value={formData.contactWhatsapp}
-                onChange={(e) => updateField("contactWhatsapp", e.target.value)}
-                placeholder="رقم الواتساب: 09xxxxxxxx"
-                className="w-full h-14 bg-white rounded-2xl pr-12 pl-4 border-2 border-slate-300 focus:border-emerald-500 text-sm font-black text-slate-900 outline-none focus:ring-4 focus:ring-emerald-500/15 transition"
-              />
-            </div>
-          )}
         </div>
       </div>
 

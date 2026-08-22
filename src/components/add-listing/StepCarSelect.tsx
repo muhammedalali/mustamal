@@ -1,18 +1,15 @@
 "use client";
 
-import React from "react";
-import { Search, ChevronLeft, CarFront, Plus, Check } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronLeft, Search, PlusCircle } from "lucide-react";
 import { useListing } from "@/context/ListingContext";
-import { carSubCategories, displayedYears } from "@/data/categoryFields";
-import { CarBrandItem, CarModelItem } from "@/data/carData";
 
 export default function StepCarSelect() {
   const {
     currentStep,
+    setCurrentStep,
     formData,
     updateField,
-    triggerSuccessLaser,
-    handleProceedToNext,
     brandSearch,
     setBrandSearch,
     modelSearch,
@@ -23,269 +20,263 @@ export default function StepCarSelect() {
     setShowCustomYearInput,
     customYearError,
     setCustomYearError,
+    triggerSuccessLaser,
   } = useListing();
 
-  // معالجة الضغط والانتقال للنوع الفرعي
-  const handleSubCategorySelect = (subTitle: string) => {
-    if (formData.subCategory === subTitle) {
-      handleProceedToNext();
-    } else {
-      updateField("subCategory", subTitle);
-      triggerSuccessLaser();
-    }
+  const [customModelInput, setCustomModelInput] = useState("");
+  const [showCustomModel, setShowCustomModel] = useState(false);
+
+  // قائمة الفئات الفرعية المحدثة بالكامل
+  const vehicleSubCategories = [
+    "سيارات",
+    "سيارات دفع رباعي وبيك آب",
+    "شاحنات ونقل ثقيل",
+    "دراجات نارية و ATV - UTV",
+    "آليات زراعية",
+    "قطع غيار وإكسسوارات (سيارات)",
+    "قطع غيار وإكسسوارات (دفع رباعي وبيك آب)",
+    "قطع غيار وإكسسوارات (شاحنات)",
+    "قطع غيار وإكسسوارات (دراجات نارية)",
+    "قطع غيار وإكسسوارات (آليات زراعية)"
+  ];
+
+  // 1. اختيار الفئة الفرعية
+  const handleSelectSubCategory = (title: string) => {
+    updateField("subCategory", title);
+    triggerSuccessLaser();
+    setCurrentStep(2);
   };
 
-  // معالجة الضغط والانتقال للماركة
-  const handleBrandSelect = (brand: CarBrandItem) => {
-    if (formData.brandKey === brand.id) {
-      setBrandSearch("");
-      handleProceedToNext();
-    } else {
-      updateField("brandKey", brand.id);
-      updateField("brand", brand.nameAr);
-      triggerSuccessLaser();
-    }
+  // 2. اختيار الماركة
+  const handleSelectBrand = (brandId: string, brandNameAr: string) => {
+    updateField("brandKey", brandId);
+    updateField("brand", brandNameAr);
+    updateField("modelKey", "");
+    updateField("model", "");
+    setShowCustomModel(false);
+    triggerSuccessLaser();
+    setCurrentStep(3);
   };
 
-  // معالجة الضغط والانتقال للموديل
-  const handleModelSelect = (m: CarModelItem) => {
-    if (formData.modelKey === m.en) {
-      setModelSearch("");
-      handleProceedToNext();
-    } else {
-      updateField("modelKey", m.en);
-      updateField("model", m.ar);
-      triggerSuccessLaser();
-    }
-  };
-
-  // معالجة الضغط والانتقال لسنة الصنع
-  const handleYearSelect = (yr: string) => {
-    setShowCustomYearInput(false);
-    setCustomYearError("");
-    if (formData.year === yr) {
-      handleProceedToNext();
-    } else {
-      updateField("year", yr);
-      triggerSuccessLaser();
-    }
-  };
-
-  const handleCustomYearChange = (val: string) => {
-    const num = parseInt(val, 10);
-    updateField("year", val);
-    if (!val) {
-      setCustomYearError("");
+  // 3. اختيار الموديل
+  const handleSelectModel = (modelName: string) => {
+    if (modelName.includes("غير مدرج") || modelName.includes("آخر")) {
+      setShowCustomModel(true);
       return;
     }
-    if (isNaN(num) || num < 1970 || num > 1998) {
-      setCustomYearError("يرجى إدخال سنة صحيحة بين 1970 و 1998");
-    } else {
-      setCustomYearError("");
-    }
+    updateField("model", modelName);
+    triggerSuccessLaser();
+    setCurrentStep(4);
   };
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      
-      {/* 1. الفئة الفرعية للسيارة */}
-      {currentStep === 1 && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-black text-slate-950">اختر الفئة الفرعية للمركبة</h2>
-              <p className="text-xs font-bold text-slate-400 mt-0.5">اضغط مرة للتحديد، أو مرتين للمتابعة</p>
-            </div>
-            <span className="text-xs font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">المركبات</span>
-          </div>
+  // حفظ الموديل يدوياً
+  const handleSubmitCustomModel = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customModelInput.trim()) return;
+    updateField("model", customModelInput.trim());
+    triggerSuccessLaser();
+    setCurrentStep(4);
+  };
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {carSubCategories.map((sub) => {
-              const isSelected = formData.subCategory === sub.title;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => handleSubCategorySelect(sub.title)}
-                  className={`p-6 rounded-3xl border-2 font-black text-sm text-right flex justify-between items-center transition-all cursor-pointer active:scale-98 ${
-                    isSelected
-                      ? "bg-emerald-50 text-emerald-950 border-emerald-500 shadow-md ring-4 ring-emerald-400/20"
-                      : "bg-white border-slate-200 hover:border-blue-400 text-slate-900 shadow-xs"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <ChevronLeft className={`w-5 h-5 ${isSelected ? "text-emerald-600" : "text-slate-300"}`} />
-                    {isSelected && <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />}
-                  </div>
-                  <span>{sub.title}</span>
-                </button>
-              );
-            })}
+  // 4. اختيار سنة الصنع
+  const handleSelectYear = (yr: string) => {
+    updateField("year", yr);
+    triggerSuccessLaser();
+    setCurrentStep(5);
+  };
+
+  const handleCustomYearSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const yrNum = parseInt(formData.year, 10);
+    const currentYr = new Date().getFullYear();
+
+    if (!formData.year || isNaN(yrNum) || yrNum < 1900 || yrNum > currentYr + 1) {
+      setCustomYearError(`يرجى إدخال سنة صحيحة بين 1900 و ${currentYr + 1}`);
+      return;
+    }
+
+    setCustomYearError("");
+    triggerSuccessLaser();
+    setCurrentStep(5);
+  };
+
+  const currentYear = new Date().getFullYear();
+  const yearList = Array.from({ length: 40 }, (_, i) => String(currentYear - i));
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden animate-in fade-in duration-200" dir="rtl">
+      
+      {/* النافذة 1: الفئة الفرعية */}
+      {currentStep === 1 && (
+        <div className="p-2 sm:p-3 divide-y divide-slate-100">
+          <div className="p-3 border-b border-slate-100">
+            <h3 className="text-sm font-black text-slate-900">اختر نوع المركبة / القسم :</h3>
           </div>
+          {vehicleSubCategories.map((catTitle, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => handleSelectSubCategory(catTitle)}
+              className="w-full py-4 px-3 flex items-center justify-between group cursor-pointer hover:bg-slate-50/80 rounded-xl transition-colors text-right"
+            >
+              <span className="text-base sm:text-lg font-black text-[#1a1a1a] group-hover:text-[#00aaff] transition-colors">
+                {catTitle}
+              </span>
+              <ChevronLeft className="w-5 h-5 text-slate-400 group-hover:text-[#00aaff] transition-colors stroke-[2.5]" />
+            </button>
+          ))}
         </div>
       )}
 
-      {/* 2. ماركة السيارة مع البحث */}
+      {/* النافذة 2: الماركة */}
       {currentStep === 2 && (
-        <div className="space-y-6">
-          <div className="sticky top-20 z-20 bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 border-2 border-slate-300 shadow-md space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-slate-950">اختر ماركة السيارة</h2>
-              <span className="text-xs font-bold text-slate-400">{filteredBrands.length} ماركة متاحة</span>
-            </div>
-            
-            <div className="relative">
-              <Search className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <div>
+          <div className="p-4 border-b border-slate-100 space-y-3">
+            <h3 className="text-sm font-black text-slate-900">اختر الماركة ({formData.subCategory}) :</h3>
+            <div className="relative flex items-center">
+              <Search className="w-5 h-5 absolute right-3.5 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={brandSearch}
                 onChange={(e) => setBrandSearch(e.target.value)}
-                placeholder="ابحث عن الماركة (تويوتا، كيا، نيسان، هيونداي، بي واي دي...)"
-                className="w-full h-13 bg-white rounded-2xl pr-12 pl-4 border-2 border-slate-300 focus:border-[#00aaff] text-sm font-black text-slate-900 outline-none shadow-2xs focus:ring-4 focus:ring-[#00aaff]/15 transition"
+                placeholder="ابحث عن الماركة..."
+                className="w-full h-12 bg-white rounded-xl pr-11 pl-4 border border-slate-300 focus:border-[#00aaff] text-sm font-extrabold text-slate-900 outline-none transition"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {filteredBrands.map((brand) => {
-              const isSelected = formData.brandKey === brand.id;
-              return (
-                <button
-                  key={brand.id}
-                  type="button"
-                  onClick={() => handleBrandSelect(brand)}
-                  className={`flex items-center justify-between p-4 rounded-2xl border-2 font-black text-xs transition-all cursor-pointer active:scale-98 ${
-                    isSelected
-                      ? "bg-emerald-50 text-emerald-950 border-emerald-500 shadow-md ring-4 ring-emerald-400/20"
-                      : "bg-white border-slate-200 hover:border-[#00aaff] text-slate-800 shadow-2xs hover:bg-slate-50"
-                  }`}
-                >
-                  <span className="truncate">{brand.nameAr}</span>
-                  <CarFront className={`w-5 h-5 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
-                </button>
-              );
-            })}
+          <div className="p-2 sm:p-3 divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
+            {filteredBrands.map((brand: any) => (
+              <button
+                key={brand.id}
+                type="button"
+                onClick={() => handleSelectBrand(brand.id, brand.nameAr)}
+                className="w-full py-3.5 px-3 flex items-center justify-between group cursor-pointer hover:bg-slate-50/80 rounded-xl transition-colors text-right"
+              >
+                <span className="text-base font-black text-[#1a1a1a] group-hover:text-[#00aaff] transition-colors">
+                  {brand.nameAr}
+                </span>
+                <ChevronLeft className="w-5 h-5 text-slate-400 group-hover:text-[#00aaff] transition-colors stroke-[2.5]" />
+              </button>
+            ))}
           </div>
         </div>
       )}
 
-      {/* 3. موديل السيارة مع البحث */}
+      {/* النافذة 3: الموديل */}
       {currentStep === 3 && (
-        <div className="space-y-6">
-          <div className="sticky top-20 z-20 bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 border-2 border-slate-300 shadow-md space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-400 block">الماركة المختارة:</span>
-                <h2 className="text-base font-black text-slate-950 mt-0.5">{formData.brand}</h2>
-              </div>
-              <span className="text-xs font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">اختر الموديل</span>
-            </div>
-
-            <div className="relative">
-              <Search className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <div>
+          <div className="p-4 border-b border-slate-100 space-y-3">
+            <h3 className="text-sm font-black text-slate-900">اختر الموديل ({formData.brand}) :</h3>
+            <div className="relative flex items-center">
+              <Search className="w-5 h-5 absolute right-3.5 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={modelSearch}
                 onChange={(e) => setModelSearch(e.target.value)}
-                placeholder={`ابحث في موديلات ${formData.brand}...`}
-                className="w-full h-13 bg-white rounded-2xl pr-12 pl-4 border-2 border-slate-300 focus:border-[#00aaff] text-sm font-black text-slate-900 outline-none shadow-2xs focus:ring-4 focus:ring-[#00aaff]/15 transition"
+                placeholder="ابحث عن الموديل..."
+                className="w-full h-12 bg-white rounded-xl pr-11 pl-4 border border-slate-300 focus:border-[#00aaff] text-sm font-extrabold text-slate-900 outline-none transition"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {filteredModels.map((m) => {
-              const isSelected = formData.modelKey === m.en;
-              return (
+          {showCustomModel ? (
+            <form onSubmit={handleSubmitCustomModel} className="p-6 space-y-4">
+              <label className="text-xs font-black text-slate-800 block">اكتب اسم الموديل الخاص بك يدوياً :</label>
+              <input
+                type="text"
+                value={customModelInput}
+                onChange={(e) => setCustomModelInput(e.target.value)}
+                placeholder="مثال: لاند كروزر شاص، جرار ماسي فيرغسون..."
+                className="w-full h-13 rounded-xl px-4 border border-slate-300 focus:border-[#00aaff] text-base font-black outline-none transition"
+              />
+              <button
+                type="submit"
+                className="w-full bg-[#00aaff] hover:bg-[#0095e0] text-white py-3.5 rounded-xl font-black text-sm transition cursor-pointer shadow-xs"
+              >
+                متابعة لتحديد السنة
+              </button>
+            </form>
+          ) : (
+            <div className="p-2 sm:p-3 divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
+              {filteredModels.map((modelName: string, idx: number) => (
                 <button
-                  key={m.en}
+                  key={idx}
                   type="button"
-                  onClick={() => handleModelSelect(m)}
-                  className={`p-4 rounded-2xl border-2 font-black text-sm text-right flex justify-between items-center transition-all cursor-pointer active:scale-98 ${
-                    isSelected
-                      ? "bg-emerald-50 text-emerald-950 border-emerald-500 shadow-md ring-4 ring-emerald-400/20"
-                      : "bg-white border-slate-200 hover:border-[#00aaff] text-slate-900 shadow-2xs hover:bg-slate-50"
-                  }`}
+                  onClick={() => handleSelectModel(modelName)}
+                  className="w-full py-3.5 px-3 flex items-center justify-between group cursor-pointer hover:bg-slate-50/80 rounded-xl transition-colors text-right"
                 >
-                  <div className="flex items-center gap-2">
-                    <ChevronLeft className={`w-4 h-4 ${isSelected ? "text-emerald-600" : "text-slate-300"}`} />
-                    {isSelected && <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />}
-                  </div>
-                  <div>
-                    <div className="text-sm font-black">{m.ar}</div>
-                    <div className={`text-xs font-bold mt-0.5 ${isSelected ? "text-emerald-700" : "text-slate-400"}`}>{m.en}</div>
-                  </div>
+                  <span className="text-base font-black text-[#1a1a1a] group-hover:text-[#00aaff] transition-colors">
+                    {modelName}
+                  </span>
+                  <ChevronLeft className="w-5 h-5 text-slate-400 group-hover:text-[#00aaff] transition-colors stroke-[2.5]" />
                 </button>
-              );
-            })}
-          </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setShowCustomModel(true)}
+                className="w-full py-4 px-3 flex items-center justify-between group cursor-pointer bg-blue-50/60 hover:bg-blue-100/80 rounded-xl transition-colors text-right mt-2"
+              >
+                <span className="text-sm font-black text-blue-700 flex items-center gap-2">
+                  <PlusCircle className="w-4 h-4 text-blue-600" />
+                  <span>لم تجد الموديل المطلوب؟ اضغط لكتابته يدوياً</span>
+                </span>
+                <ChevronLeft className="w-5 h-5 text-blue-500 stroke-[2.5]" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* 4. سنة الصنع مع زر إضافة تاريخ */}
+      {/* النافذة 4: سنة الصنع */}
       {currentStep === 4 && (
-        <div className="bg-white rounded-3xl p-7 border-2 border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div>
-              <span className="text-xs font-bold text-slate-400 block">{formData.brand} - {formData.model}</span>
-              <h2 className="text-lg font-black text-slate-950 mt-0.5">حدد سنة الصنع</h2>
-            </div>
-            <span className="text-xs font-bold text-slate-400">اضغط مرتين للمتابعة السريعة</span>
+        <div>
+          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-black text-slate-900">اختر سنة الصنع :</h3>
+            <button
+              type="button"
+              onClick={() => setShowCustomYearInput(!showCustomYearInput)}
+              className="text-xs font-black text-[#00aaff] hover:underline cursor-pointer"
+            >
+              {showCustomYearInput ? "القائمة الجاهزة" : "كتابة سنة أخرى"}
+            </button>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-3">
-            {displayedYears.map((yr) => {
-              const isSelected = formData.year === yr && !showCustomYearInput;
-              return (
+          {showCustomYearInput ? (
+            <form onSubmit={handleCustomYearSubmit} className="p-6 space-y-4">
+              <input
+                type="number"
+                value={formData.year}
+                onChange={(e) => updateField("year", e.target.value)}
+                placeholder="اكتب سنة الصنع (مثال: 1998)"
+                className="w-full h-13 rounded-xl px-4 border border-slate-300 focus:border-[#00aaff] text-base font-black outline-none transition"
+              />
+              {customYearError && <p className="text-xs font-black text-rose-500">{customYearError}</p>}
+              <button
+                type="submit"
+                className="w-full bg-[#00aaff] hover:bg-[#0095e0] text-white py-3.5 rounded-xl font-black text-sm transition cursor-pointer shadow-xs"
+              >
+                متابعة
+              </button>
+            </form>
+          ) : (
+            <div className="p-2 sm:p-3 divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
+              {yearList.map((yr) => (
                 <button
                   key={yr}
                   type="button"
-                  onClick={() => handleYearSelect(yr)}
-                  className={`py-3.5 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer active:scale-95 ${
-                    isSelected
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-md ring-4 ring-emerald-400/20"
-                      : "bg-white border-slate-200 hover:border-blue-400 text-slate-800 shadow-2xs hover:bg-slate-50"
-                  }`}
+                  onClick={() => handleSelectYear(yr)}
+                  className="w-full py-3.5 px-3 flex items-center justify-between group cursor-pointer hover:bg-slate-50/80 rounded-xl transition-colors text-right"
                 >
-                  {yr}
+                  <span className="text-base font-black text-[#1a1a1a] group-hover:text-[#00aaff] transition-colors">
+                    {yr}
+                  </span>
+                  <ChevronLeft className="w-5 h-5 text-slate-400 group-hover:text-[#00aaff] transition-colors stroke-[2.5]" />
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-4 border-t-2 border-slate-100 space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                setShowCustomYearInput(!showCustomYearInput);
-                updateField("year", "");
-              }}
-              className={`text-xs font-black px-4 py-2.5 rounded-xl border-2 transition flex items-center gap-2 cursor-pointer ${
-                showCustomYearInput
-                  ? "bg-blue-50 text-[#00aaff] border-[#00aaff]"
-                  : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-              }`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>إضافة تاريخ قديم (قبل 1999)</span>
-            </button>
-
-            {showCustomYearInput && (
-              <div className="space-y-2 animate-in fade-in">
-                <label className="text-xs font-black text-slate-700 block">اكتب سنة الصنع (بين 1970 و 1998) :</label>
-                <input
-                  type="number"
-                  min={1970}
-                  max={1998}
-                  value={formData.year}
-                  onChange={(e) => handleCustomYearChange(e.target.value)}
-                  placeholder="مثال: 1985"
-                  className="w-full sm:w-60 h-13 bg-white rounded-2xl px-4 border-2 border-slate-300 focus:border-[#00aaff] text-sm font-black outline-none shadow-xs"
-                />
-                {customYearError && <div className="text-xs font-black text-rose-500">{customYearError}</div>}
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

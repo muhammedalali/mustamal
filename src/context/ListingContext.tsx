@@ -1,7 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react";
-import { carDatabase, CarBrandItem, CarModelItem, defaultEngineSizes } from "@/data/carData";
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect } from "react";
+import { defaultEngineSizes } from "@/data/carData";
 
 export interface StepItem {
   step: number;
@@ -62,10 +62,11 @@ const initialFormData = {
   title: "",
   description: "",
   price: "",
-  currency: "",
+  currency: "TL",
   mileage: "",
   vinNumber: "",
   city: "",
+  district: "",
   contactPhone: "",
   contactWhatsapp: "",
   regionalSpec: "",
@@ -82,35 +83,6 @@ const initialFormData = {
   techFeatures: [] as string[],
   exteriorFeatures: [] as string[],
   images: [] as string[],
-  // عقارات
-  realEstateType: "",
-  realEstatePurpose: "",
-  areaSize: "",
-  roomCount: "",
-  ownershipType: "",
-  furnishingStatus: "",
-  floorLevel: "",
-  // إلكترونيات
-  electronicsSubCategory: "",
-  storageCapacity: "",
-  ramSize: "",
-  // وظائف
-  jobCategory: "",
-  jobContractType: "",
-  jobExperience: "",
-  // أثاث
-  furnitureType: "",
-  furnitureMaterial: "",
-  // خدمات
-  serviceType: "",
-  servicePricingUnit: "",
-  // حيوانات
-  petType: "",
-  petVaccinated: "",
-  petGender: "",
-  // أزياء
-  fashionType: "",
-  fashionSize: "",
 };
 
 interface ListingContextType {
@@ -119,6 +91,8 @@ interface ListingContextType {
   formData: typeof initialFormData;
   setFormData: React.Dispatch<React.SetStateAction<typeof initialFormData>>;
   updateField: (field: string, value: any) => void;
+  listings: any[];
+  submitListing: () => void;
   isCarCategory: boolean;
   isSubmitted: boolean;
   setIsSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
@@ -151,8 +125,8 @@ interface ListingContextType {
   bodyStats: { original: number; painted: number; replaced: number; local: number; total: number };
   activeStepNumber: number;
   dynamicSteps: StepItem[];
-  filteredBrands: CarBrandItem[];
-  filteredModels: CarModelItem[];
+  filteredBrands: any[];
+  filteredModels: any[];
   handleProceedToNext: () => void;
   handleStepBack: () => void;
   handleResetDraft: () => void;
@@ -168,6 +142,9 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
   const [formData, setFormData] = useState(initialFormData);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [coverIndex, setCoverIndex] = useState(0);
+  const [listings, setListings] = useState<any[]>([]);
+
+  const [vehiclesData, setVehiclesData] = useState<any>(null);
 
   const [brandSearch, setBrandSearch] = useState("");
   const [modelSearch, setModelSearch] = useState("");
@@ -192,51 +169,82 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
 
   const isCarCategory = formData.category === "سيارات ومركبات";
 
+  // استرجاع الإعلانات من الذاكرة المحلية فور تحميل الصفحة
+  useEffect(() => {
+    const savedListings = localStorage.getItem("souq_listings");
+    if (savedListings) {
+      try {
+        setListings(JSON.parse(savedListings));
+      } catch (e) {
+        console.error("Error loading listings", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    fetch("/data/vehicles.json")
+      .then((res) => res.json())
+      .then((data) => setVehiclesData(data))
+      .catch(() => {});
+  }, []);
+
+  // دالة نشر الإعلان وإضافته للقائمة
+  const submitListing = useCallback(() => {
+    const newListing = {
+      ...formData,
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    setListings((prev) => {
+      const updated = [newListing, ...prev];
+      localStorage.setItem("souq_listings", JSON.stringify(updated));
+      return updated;
+    });
+
+    setIsSubmitted(true);
+    setFormData(initialFormData);
+    setCurrentStep(0);
+  }, [formData]);
+
   const dynamicSteps = useMemo<StepItem[]>(() => {
     if (formData.category === "سيارات ومركبات") {
       return [
-        { step: 1, label: "الفئة والتصنيف" },
-        { step: 2, label: "المواصفات العامة" },
-        { step: 3, label: "فحص البويا والهيكل" },
-        { step: 4, label: "تجهيزات ومميزات" },
-        { step: 5, label: "التفاصيل والتسعير" },
-        { step: 6, label: "الصور والموقع" },
-        { step: 7, label: "معاينة الإعلان" },
-      ];
-    }
-    if (formData.category === "عقارات وأملاك") {
-      return [
-        { step: 1, label: "الفئة والتصنيف" },
-        { step: 2, label: "مواصفات العقار" },
-        { step: 3, label: "التفاصيل والتسعير" },
-        { step: 4, label: "الصور والموقع" },
-        { step: 5, label: "معاينة الإعلان" },
+        { step: 1, label: "اختيار الفئة" },
+        { step: 2, label: "نوع السيارة" },
+        { step: 3, label: "المواصفات الفنية" },
+        { step: 4, label: "تفاصيل الإعلان" },
+        { step: 5, label: "التواصل والمكان" },
+        { step: 6, label: "صور الإعلان" },
+        { step: 7, label: "المعاينة والنشر" },
       ];
     }
     return [
-      { step: 1, label: "الفئة والتصنيف" },
-      { step: 2, label: "المواصفات التخصصية" },
-      { step: 3, label: "التفاصيل والتسعير" },
-      { step: 4, label: "الصور والموقع" },
-      { step: 5, label: "معاينة الإعلان" },
+      { step: 1, label: "اختيار الفئة" },
+      { step: 2, label: "مواصفات الفئة" },
+      { step: 3, label: "تفاصيل الإعلان" },
+      { step: 4, label: "التواصل والمكان" },
+      { step: 5, label: "صور الإعلان" },
+      { step: 6, label: "المعاينة والنشر" },
     ];
   }, [formData.category]);
 
   const activeStepNumber = useMemo(() => {
     if (formData.category === "سيارات ومركبات") {
-      if (currentStep <= 4) return 1;
-      if (currentStep === 5) return 2;
-      if (currentStep === 6) return 3;
-      if (currentStep === 7) return 4;
-      if (currentStep === 8) return 5;
-      if (currentStep === 9) return 6;
+      if (currentStep === 0) return 1;
+      if (currentStep >= 1 && currentStep <= 4) return 2;
+      if (currentStep >= 5 && currentStep <= 7) return 3;
+      if (currentStep === 8) return 4;
+      if (currentStep === 9) return 5;
+      if (currentStep === 10) return 6;
       return 7;
     }
     if (currentStep === 0) return 1;
     if (currentStep === 5) return 2;
     if (currentStep === 8) return 3;
     if (currentStep === 9) return 4;
-    return 5;
+    if (currentStep === 10) return 5;
+    return 6;
   }, [currentStep, formData.category]);
 
   const triggerSuccessLaser = useCallback(() => {
@@ -296,24 +304,57 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
   }, [formData.bodyDamageReport]);
 
   const filteredBrands = useMemo(() => {
-    return Object.values(carDatabase).filter((brand: CarBrandItem) => {
-      const q = brandSearch.toLowerCase();
-      return brand.nameAr.toLowerCase().includes(q) || brand.nameEn.toLowerCase().includes(q);
-    });
-  }, [brandSearch]);
+    if (!vehiclesData) return [];
+    const sub = formData.subCategory;
+
+    let list = vehiclesData.privateCars || [];
+
+    if (sub === "شاحنات ونقل ثقيل") {
+      list = vehiclesData.trucks || [];
+    } else if (sub === "دراجات نارية و ATV - UTV") {
+      list = vehiclesData.motorcycles || [];
+    } else if (sub === "آليات زراعية") {
+      list = vehiclesData.agricultural || [];
+    } else if (sub && sub.startsWith("قطع غيار")) {
+      if (sub.includes("شاحنات")) list = vehiclesData.trucks || [];
+      else if (sub.includes("دراجات")) list = vehiclesData.motorcycles || [];
+      else if (sub.includes("زراعية")) list = vehiclesData.agricultural || [];
+      else list = [...(vehiclesData.privateCars || []), ...(vehiclesData.trucks || [])];
+    }
+
+    return list.filter((b: any) =>
+      b.nameAr.toLowerCase().includes(brandSearch.toLowerCase())
+    );
+  }, [vehiclesData, formData.subCategory, brandSearch]);
 
   const filteredModels = useMemo(() => {
-    const brandData = carDatabase[formData.brandKey];
-    if (!brandData) return [{ ar: "موديل آخر", en: "Other", engines: defaultEngineSizes }];
-    const q = modelSearch.toLowerCase();
-    return brandData.models.filter((m) => m.ar.toLowerCase().includes(q) || m.en.toLowerCase().includes(q));
-  }, [formData.brandKey, modelSearch]);
+    if (!vehiclesData || !formData.brandKey) return [];
+    const sub = formData.subCategory;
+
+    let list = vehiclesData.privateCars || [];
+    if (sub === "شاحنات ونقل ثقيل") list = vehiclesData.trucks || [];
+    else if (sub === "دراجات نارية و ATV - UTV") list = vehiclesData.motorcycles || [];
+    else if (sub === "آليات زراعية") list = vehiclesData.agricultural || [];
+    else if (sub && sub.startsWith("قطع غيار")) {
+      if (sub.includes("شاحنات")) list = vehiclesData.trucks || [];
+      else if (sub.includes("دراجات")) list = vehiclesData.motorcycles || [];
+      else if (sub.includes("زراعية")) list = vehiclesData.agricultural || [];
+      else list = [...(vehiclesData.privateCars || []), ...(vehiclesData.trucks || [])];
+    }
+
+    const brandData = list.find((b: any) => b.id === formData.brandKey);
+    if (!brandData) return ["موديل آخر / غير مدرج"];
+
+    return brandData.models.filter((m: string) =>
+      m.toLowerCase().includes(modelSearch.toLowerCase())
+    );
+  }, [vehiclesData, formData.subCategory, formData.brandKey, modelSearch]);
 
   const handleProceedToNext = useCallback(() => {
     if (currentStep === 8) {
       if (!formData.title.trim()) {
         setTitleHasError(true);
-        triggerWarning("العنوان إجباري", "يرجى كتابة عنوان واضح ومناسب للإعلان");
+        triggerWarning("العنوان إجباري", "يرجى كتابة عنوان واضح للإعلان");
         titleInputRef.current?.focus();
         return;
       }
@@ -323,18 +364,12 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
         priceInputRef.current?.focus();
         return;
       }
-      if (!formData.currency) {
-        setCurrencyHasError(true);
-        setIsCurrencyDropdownOpen(true);
-        triggerWarning("العملة مطلوبة", "يرجى اختيار العملة (دولار أو ليرة سورية)");
-        return;
-      }
     }
 
     if (currentStep === 9) {
       if (!formData.city) {
         setCityHasError(true);
-        triggerWarning("المدينة مطلوبة", "يرجى تحديد المحافظة التي تتواجد بها السلعة");
+        triggerWarning("المحافظة مطلوبة", "يرجى اختيار المحافظة التابعة للسلعة");
         return;
       }
     }
@@ -344,8 +379,11 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, behavior: "instant" });
 
     if (currentStep === 0) {
-      if (formData.category === "سيارات ومركبات") setCurrentStep(1);
-      else setCurrentStep(5);
+      if (formData.category === "سيارات ومركبات") {
+        setCurrentStep(1);
+      } else {
+        setCurrentStep(5);
+      }
       return;
     }
 
@@ -354,7 +392,7 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (currentStep < 10) {
+    if (currentStep < 11) {
       setCurrentStep((prev) => prev + 1);
     }
   }, [currentStep, formData, triggerSuccessLaser, triggerWarning]);
@@ -368,6 +406,15 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
       }
       if (currentStep === 8) {
         setCurrentStep(5);
+        return;
+      }
+    } else {
+      if (currentStep === 8) {
+        setCurrentStep(7);
+        return;
+      }
+      if (currentStep === 5) {
+        setCurrentStep(4);
         return;
       }
     }
@@ -396,6 +443,8 @@ export function ListingProvider({ children }: { children: React.ReactNode }) {
         formData,
         setFormData,
         updateField,
+        listings,
+        submitListing,
         isCarCategory,
         isSubmitted,
         setIsSubmitted,
