@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   MapPin,
   Tag,
@@ -11,18 +11,79 @@ import {
   Calendar,
   Sparkles,
   ShieldCheck,
-  Layers,
-  Zap,
   Gauge,
-  SlidersHorizontal,
-  BadgeDollarSign
+  BadgeDollarSign,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { useListing } from "@/context/ListingContext";
+import { createClient } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
+import AuthModal from "@/components/AuthModal";
 
 export default function StepPreview() {
-  const { formData, isCarCategory, bodyStats, setCurrentStep } = useListing();
+  const { formData, isCarCategory, bodyStats, setCurrentStep, resetForm } = useListing();
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const router = useRouter();
+  const supabase = createClient();
 
   const coverImage = formData.images && formData.images.length > 0 ? formData.images[0] : null;
+
+  const handlePublish = async () => {
+    try {
+      setLoading(true);
+      setErrorMsg("");
+
+      // 1. التحقق من تسجيل دخول المستخدم
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        setIsAuthOpen(true);
+        setLoading(false);
+        return;
+      }
+
+      // 2. رفع الإعلان إلى جدول listings
+      const numericPrice = parseFloat(String(formData.price || "0").replace(/,/g, "")) || 0;
+
+      const { error } = await supabase.from("listings").insert([
+        {
+          user_id: session.user.id,
+          title: formData.title || "إعلان بدون عنوان",
+          description: formData.description || "",
+          price: numericPrice,
+          category: formData.category || "عام",
+          city: formData.city || "دمشق",
+          contact_phone: formData.contactPhone || "",
+          images: formData.images || [],
+          specs: {
+            brand: formData.brand || null,
+            model: formData.model || null,
+            year: formData.year || null,
+            transmission: formData.transmission || null,
+            fuelType: formData.fuelType || null,
+            currency: formData.currency || "USD",
+            isNegotiable: formData.isNegotiable || false,
+            district: formData.district || null,
+            contactWhatsapp: formData.contactWhatsapp || null,
+            bodyStats: isCarCategory ? bodyStats : null,
+          },
+        },
+      ]);
+
+      if (error) throw error;
+
+      // 3. إعادة تعيين الحقول والتوجه للملف الشخصي
+      if (resetForm) resetForm();
+      router.push("/profile");
+    } catch (err: any) {
+      console.error(err);
+      setErrorMsg(err.message || "حدث خطأ أثناء نشر الإعلان. يرجى إعادة المحاولة.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200" dir="rtl">
@@ -48,6 +109,13 @@ export default function StepPreview() {
           تعديل البيانات
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black rounded-2xl flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* بطاقة العرض الرئيسية الفاخرة */}
       <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-xl overflow-hidden">
@@ -81,7 +149,7 @@ export default function StepPreview() {
           </div>
         </div>
 
-        {/* تفاصيل الإعلان في أسطر وأيقونات هندسية فاخرة */}
+        {/* تفاصيل الإعلان */}
         <div className="p-6 sm:p-8 space-y-6">
           
           <div className="space-y-2 pb-6 border-b-2 border-slate-100">
@@ -134,7 +202,7 @@ export default function StepPreview() {
             </div>
           )}
 
-          {/* الوصف في سطر متكامل ومريح للعين */}
+          {/* الوصف */}
           <div className="space-y-2">
             <h3 className="text-sm font-black text-slate-900">الوصف والتفاصيل الكاملة:</h3>
             <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 leading-relaxed whitespace-pre-line">
@@ -142,7 +210,7 @@ export default function StepPreview() {
             </div>
           </div>
 
-          {/* أزرار طرق التواصل الحديثة */}
+          {/* أزرار طرق التواصل */}
           <div className="pt-4 border-t-2 border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {formData.contactPhone && (
               <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between font-black text-xs text-blue-950">
@@ -167,6 +235,29 @@ export default function StepPreview() {
 
         </div>
       </div>
+
+      {/* زر النشر الفعلي لقاعدة البيانات */}
+      <div className="pt-4">
+        <button
+          onClick={handlePublish}
+          disabled={loading}
+          className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base py-4 px-8 rounded-3xl shadow-xl shadow-emerald-500/20 transition-all cursor-pointer active:scale-98 disabled:opacity-50"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>جاري النشر في سوق مستعمل...</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-5 h-5" />
+              <span>تأكيد ونشر الإعلان الآن</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
     </div>
   );
 }

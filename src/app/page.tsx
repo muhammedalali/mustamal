@@ -32,10 +32,12 @@ import {
   Check, 
   Layers, 
   Sparkle, 
-  Trash2 
+  Trash2,
+  LogOut
 } from "lucide-react";
+import { createClient } from "@/lib/supabase";
+import AuthModal from "@/components/AuthModal";
 
-// بيانات الأقسام والتصنيفات الفرعية والموديلات
 const CATEGORIES_DATA = [
   {
     id: "cars",
@@ -296,7 +298,6 @@ const generate50DummyListings = (): DetailedListingItem[] => {
   return list;
 };
 
-// عارض صور مضبوط بالكامل: يبدأ من اليمين والأزرار تتحرك بالاتجاه المطلوب
 const ImageSlider = ({ images, title, category }: { images: string[]; title: string; category: string }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
@@ -307,17 +308,14 @@ const ImageSlider = ({ images, title, category }: { images: string[]; title: str
   const mouseStartX = useRef<number | null>(null);
   const isSwiping = useRef<boolean>(false);
 
-  // التالي (التحرك لليسار 1 -> 2 -> 3)
   const nextImage = () => {
     setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
-  // السابق (التحرك لليمين)
   const prevImage = () => {
     setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
   };
 
-  // 1. اللمس للهواتف
   const handleTouchStart = (e: React.TouchEvent) => {
     isSwiping.current = false;
     touchStartPos.current = {
@@ -356,7 +354,6 @@ const ImageSlider = ({ images, title, category }: { images: string[]; title: str
     touchStartPos.current = null;
   };
 
-  // 2. السحب بالماوس للكمبيوتر
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
     isMouseDown.current = true;
@@ -418,47 +415,53 @@ const ImageSlider = ({ images, title, category }: { images: string[]; title: str
         }
       }}
     >
-      {/* طبقات الصور المنزلقة */}
       <div className="relative w-full h-full">
-        {images.map((img, idx) => {
-          const offsetIndex = currentIndex - idx;
-          const isCurrent = idx === currentIndex;
-          
-          return (
-            <div
-              key={idx}
-              className={`absolute inset-0 w-full h-full ${
-                isDraggingState ? "transition-none" : "transition-transform duration-300 ease-out"
-              }`}
-              style={{
-                transform: `translateX(calc(${offsetIndex * 100}% + ${dragOffset}px))`,
-                zIndex: isCurrent ? 2 : 1,
-                visibility: Math.abs(offsetIndex) <= 1 ? "visible" : "hidden",
-              }}
-            >
-              <img
-                src={img}
-                alt={`${title} - صورة ${idx + 1}`}
-                className="w-full h-full object-cover pointer-events-none"
-                loading="lazy"
-                draggable={false}
-              />
-            </div>
-          );
-        })}
+        {images && images.length > 0 ? (
+          images.map((img, idx) => {
+            const offsetIndex = currentIndex - idx;
+            const isCurrent = idx === currentIndex;
+            
+            return (
+              <div
+                key={idx}
+                className={`absolute inset-0 w-full h-full ${
+                  isDraggingState ? "transition-none" : "transition-transform duration-300 ease-out"
+                }`}
+                style={{
+                  transform: `translateX(calc(${offsetIndex * 100}% + ${dragOffset}px))`,
+                  zIndex: isCurrent ? 2 : 1,
+                  visibility: Math.abs(offsetIndex) <= 1 ? "visible" : "hidden",
+                }}
+              >
+                <img
+                  src={img}
+                  alt={`${title} - صورة ${idx + 1}`}
+                  className="w-full h-full object-cover pointer-events-none"
+                  loading="lazy"
+                  draggable={false}
+                />
+              </div>
+            );
+          })
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs font-bold">
+            لا توجد صور
+          </div>
+        )}
       </div>
 
       <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-xs text-[#00aaff] px-2 py-0.5 rounded-lg text-[10px] font-black shadow-xs z-10 pointer-events-none">
         {category}
       </div>
 
-      <div className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-xs text-white px-2 py-0.5 rounded-md text-[9px] font-black z-10 pointer-events-none">
-        {currentIndex + 1} / {images.length}
-      </div>
+      {images && images.length > 0 && (
+        <div className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-xs text-white px-2 py-0.5 rounded-md text-[9px] font-black z-10 pointer-events-none">
+          {currentIndex + 1} / {images.length}
+        </div>
+      )}
 
-      {images.length > 1 && (
+      {images && images.length > 1 && (
         <>
-          {/* الزر الأيسر: يحرك الصورة لليسار (التالي) */}
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); nextImage(); }}
@@ -468,7 +471,6 @@ const ImageSlider = ({ images, title, category }: { images: string[]; title: str
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          {/* الزر الأيمن: يحرك الصورة لليمين (السابق) */}
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); prevImage(); }}
@@ -480,8 +482,7 @@ const ImageSlider = ({ images, title, category }: { images: string[]; title: str
         </>
       )}
 
-      {/* نقاط الترتيب السفلية */}
-      {images.length > 1 && (
+      {images && images.length > 1 && (
         <div className="absolute bottom-2 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none" dir="rtl">
           {images.map((_, idx) => (
             <span
@@ -504,7 +505,6 @@ export default function HomePage() {
   const [selectedModel, setSelectedModel] = useState("all");
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
-  // الفلاتر الذكية والمدينة
   const [selectedCity, setSelectedCity] = useState("كل المحافظات");
   const [listingTypeFilter, setListingTypeFilter] = useState("all");
   const [minPrice, setMinPrice] = useState("");
@@ -517,25 +517,72 @@ export default function HomePage() {
   const [isNegotiableFilter, setIsNegotiableFilter] = useState(false);
   const [isVerifiedOnly, setIsVerifiedOnly] = useState(false);
 
-  // خيارات الترتيب
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "price_low" | "price_high">("newest");
   const [viewLayout, setViewLayout] = useState<"grid" | "list" | "classic">("classic");
 
-  // وضع التجربة لاختبار 50 إعلان
   const [isTestModeActive, setIsTestModeActive] = useState(false);
+  const [realListings, setRealListings] = useState<DetailedListingItem[]>([]);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
-  // قائمة الملف الشخصي والنوافذ المنبثقة
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isCityDrawerOpen, setIsCityDrawerOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const categoriesScrollRef = useRef<HTMLDivElement>(null);
 
-  // ضبط التمرير للبداية
   useEffect(() => {
-    window.scrollTo({ left: 0, top: 0 });
+    async function loadData() {
+      try {
+        const supabase = createClient();
+        if (!supabase) return;
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData?.session?.user) {
+          setCurrentUser(sessionData.session.user);
+        }
+
+        const { data, error } = await supabase
+          .from("listings")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (data && !error) {
+          const mapped: DetailedListingItem[] = data.map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            price: Number(item.price || 0).toLocaleString("en-US"),
+            currency: item.specs?.currency || "USD",
+            category: item.category,
+            subCategory: item.specs?.brand || undefined,
+            brand: item.specs?.brand || undefined,
+            model: item.specs?.model || undefined,
+            city: item.city,
+            district: item.specs?.district || "وسط المدينة",
+            year: item.specs?.year || undefined,
+            transmission: item.specs?.transmission || undefined,
+            fuelType: item.specs?.fuelType || undefined,
+            images: item.images && item.images.length > 0 ? item.images : ["https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&auto=format&fit=crop&q=60"],
+            date: "نُشر حديثاً",
+            rawDate: item.created_at,
+            isNegotiable: item.specs?.isNegotiable || false,
+          }));
+          setRealListings(mapped);
+        }
+      } catch (err) {
+        console.error("Supabase load error safely caught:", err);
+      }
+    }
+
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ left: 0, top: 0 });
+    }
     if (categoriesScrollRef.current) {
       categoriesScrollRef.current.scrollLeft = 0;
     }
@@ -551,9 +598,23 @@ export default function HomePage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setCurrentUser(null);
+      setIsProfileMenuOpen(false);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const currentAllListings = useMemo(() => {
-    return isTestModeActive ? generate50DummyListings() : [];
-  }, [isTestModeActive]);
+    if (isTestModeActive) {
+      return generate50DummyListings();
+    }
+    return realListings;
+  }, [isTestModeActive, realListings]);
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -879,15 +940,21 @@ export default function HomePage() {
                 className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-black text-slate-700 hover:text-[#00aaff] bg-slate-50 hover:bg-blue-50 border border-slate-200 transition-all active:scale-95 cursor-pointer"
               >
                 <User className="w-4 h-4 text-slate-500" />
-                <span className="hidden sm:inline">حسابي</span>
+                <span className="hidden sm:inline">
+                  {currentUser ? (currentUser.user_metadata?.full_name || "حسابي") : "حسابي"}
+                </span>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isProfileMenuOpen ? "rotate-180" : ""}`} />
               </button>
 
               {isProfileMenuOpen && (
                 <div className="absolute left-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                   <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                    <p className="text-xs font-black text-slate-900">الملف الشخصي</p>
-                    <p className="text-[10px] text-slate-400 font-bold">لوحة التحكم والتجربة</p>
+                    <p className="text-xs font-black text-slate-900">
+                      {currentUser ? (currentUser.user_metadata?.full_name || "مستخدم مسجل") : "الملف الشخصي"}
+                    </p>
+                    <p className="text-[10px] text-slate-400 font-bold truncate">
+                      {currentUser ? currentUser.email : "سجل الدخول لإدارة إعلاناتك"}
+                    </p>
                   </div>
 
                   <div className="p-1">
@@ -913,14 +980,41 @@ export default function HomePage() {
                     </button>
                   </div>
 
-                  <Link
-                    href="/login"
-                    onClick={() => setIsProfileMenuOpen(false)}
-                    className="w-full flex items-center gap-2 p-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#00aaff] transition cursor-pointer"
-                  >
-                    <User className="w-4 h-4 text-slate-400" />
-                    <span>تسجيل الدخول</span>
-                  </Link>
+                  {currentUser ? (
+                    <div className="space-y-1 pt-1 border-t border-slate-100">
+                      <Link
+                        href="/profile"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="w-full flex items-center gap-2 p-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#00aaff] transition cursor-pointer"
+                      >
+                        <User className="w-4 h-4 text-slate-400" />
+                        <span>إعلاناتي وملفي الشخصي</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 p-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 text-rose-400" />
+                        <span>تسجيل الخروج</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pt-1 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          setIsAuthModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2 p-2.5 rounded-xl text-xs font-black bg-[#00aaff] text-white hover:bg-blue-600 transition cursor-pointer justify-center shadow-xs"
+                      >
+                        <User className="w-4 h-4 text-white" />
+                        <span>تسجيل الدخول</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1018,7 +1112,6 @@ export default function HomePage() {
       <div className="bg-[#f8fafc] border-b border-slate-200/90 py-2.5 shadow-2xs w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
           
-          {/* الفلاتر النشطة */}
           <div className="flex flex-wrap items-center gap-2">
             {selectedCategory !== "all" && (
               <span className="h-8.5 inline-flex items-center text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200 px-2.5 rounded-lg shadow-2xs gap-1.5">
@@ -1056,7 +1149,6 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* أدوات التحكم المدمجة */}
           <div className="flex items-center gap-2 mr-auto md:mr-0">
             
             <button
@@ -1153,7 +1245,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.innerWidth < 1024) {
+                    if (typeof window !== "undefined" && window.innerWidth < 1024) {
                       setIsCategoryModalOpen(true);
                     } else {
                       handleResetFilters();
@@ -1170,26 +1262,28 @@ export default function HomePage() {
                 <div className="bg-white rounded-2xl p-12 border border-slate-200 text-center space-y-3 shadow-2xs">
                   <Tag className="w-12 h-12 text-slate-300 mx-auto" />
                   <h3 className="text-base font-black text-slate-800">
-                    {isTestModeActive ? "لا توجد إعلانات مطابقة للمواصفات" : "لا توجد إعلانات منشورة حالياً"}
+                    {isTestModeActive ? "لا توجد إعلانات مطابقة للمواصفات" : "لا توجد إعلانات منشورة حالياً في قاعدة البيانات"}
                   </h3>
-                  {!isTestModeActive ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsTestModeActive(true)}
-                      className="text-xs font-black bg-[#00aaff] text-white px-4 py-2 rounded-xl shadow-xs hover:bg-blue-600 cursor-pointer inline-flex items-center gap-1.5 mt-2"
+                  <p className="text-xs text-slate-400 font-bold">كن أول من ينشر إعلاناً في الموقع الآن!</p>
+                  <div className="pt-2 flex flex-wrap justify-center gap-2">
+                    <Link
+                      href="/add-listing"
+                      className="text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-5 py-2.5 rounded-xl shadow-md hover:from-emerald-600 hover:to-teal-700 cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <Sparkle className="w-3.5 h-3.5" />
-                      <span>توليد 50 إعلان تجريبي لاختبار السرعة</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="text-xs font-black text-[#00aaff] underline cursor-pointer"
-                    >
-                      إعادة ضبط الفلاتر
-                    </button>
-                  )}
+                      <Plus className="w-4 h-4" />
+                      <span>نشر إعلان جديد</span>
+                    </Link>
+                    {!isTestModeActive && (
+                      <button
+                        type="button"
+                        onClick={() => setIsTestModeActive(true)}
+                        className="text-xs font-black bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xs hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Sparkle className="w-3.5 h-3.5" />
+                        <span>توليد 50 إعلان تجريبي</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -1271,7 +1365,6 @@ export default function HomePage() {
 
           </div>
         ) : viewLayout === "grid" ? (
-          /* وضع الشبكة */
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filteredListings.map((item) => (
               <Link
@@ -1291,7 +1384,7 @@ export default function HomePage() {
                       {item.price} {item.currency}
                     </span>
                     <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-[#00aaff]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#00aaff]" />
                       <span>{item.city}</span>
                     </span>
                   </div>
@@ -1300,7 +1393,6 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          /* وضع القائمة */
           <div className="space-y-3 max-w-4xl mx-auto">
             {filteredListings.map((item) => (
               <Link
@@ -1647,6 +1739,9 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* نافذة تسجيل الدخول */}
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
     </div>
   );
