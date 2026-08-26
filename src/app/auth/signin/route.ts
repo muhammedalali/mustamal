@@ -1,26 +1,45 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://ylvpcpqzzrnwjyvsrqcz.supabase.co";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_qqlHrFrWb3hBWguTE-Zvig_ViYdYv2s";
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
+    const body = await req.json();
+    const { email, password } = body;
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const SUPABASE_URL = "https://ylvpcyqzzrnwjyvsrqcz.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_qqlHrFrWb3hBWguTE-Zvig_ViYdYv2s";
+
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email?.trim(),
+        password: password,
+      }),
+      cache: "no-store",
     });
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      const errorDetail =
+        data?.msg ||
+        data?.message ||
+        data?.error_description ||
+        "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+      return NextResponse.json({ error: errorDetail }, { status: res.status });
     }
 
     return NextResponse.json({ success: true, data });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || "فشل الاتصال بالسيرفر" }, { status: 500 });
+    const exactError = err?.cause?.message || err?.message || String(err);
+    return NextResponse.json(
+      { error: `تفاصيل الخلل: ${exactError}` },
+      { status: 500 }
+    );
   }
 }

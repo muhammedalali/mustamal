@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Tajawal } from "next/font/google";
+import { Cairo } from "next/font/google";
 import "./globals.css";
+import Footer from "@/components/Footer";
 
-const tajawal = Tajawal({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800", "900"],
-  variable: "--font-tajawal",
+const cairo = Cairo({
+  subsets: ["arabic"],
+  weight: ["300", "400", "600", "700", "900"],
+  variable: "--font-cairo",
 });
 
 export const metadata: Metadata = {
-  title: "سوق المستعمل | منصة البيع والشراء الأولى",
-  description: "بيع واشترِ كل ما هو مستعمل وجديد بأسهل طريقة",
+  title: "سوق المستعمل - المنصة الأولى للإعلانات المبوبة في سوريا",
+  description: "بيع وشراء السيارات، العقارات، الألكترونيات والمزيد بكل سهولة وأمان.",
 };
 
 export default function RootLayout({
@@ -19,9 +20,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl" className={tajawal.className}>
-      <body className="bg-[#f4f5f7] text-slate-800 antialiased selection:bg-[#00aaff] selection:text-white">
-        {children}
+    <html lang="ar" dir="rtl" className={cairo.variable}>
+      <body className="antialiased bg-white text-slate-900 font-sans selection:bg-[#00aaff] selection:text-white">
+        <div className="min-h-screen flex flex-col justify-between">
+          
+          {/* المحتوى الرئيسي للصفحات */}
+          <div className="flex-1">
+            {children}
+          </div>
+
+          {/* التذييل الاحترافي (Footer) في أسفل الموقع */}
+          <Footer />
+
+        </div>
       </body>
     </html>
   );

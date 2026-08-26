@@ -2,40 +2,46 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { email, password, fullName } = await req.json();
+    const body = await req.json();
+    const { email, password, fullName } = body;
 
-    const supabaseUrl = "https://ylvpcpqzzrnwjyvsrqcz.supabase.co";
-    const supabaseAnonKey = "sb_publishable_qqlHrFrWb3hBWguTE-Zvig_ViYdYv2s";
+    const SUPABASE_URL = "https://ylvpcyqzzrnwjyvsrqcz.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_qqlHrFrWb3hBWguTE-Zvig_ViYdYv2s";
 
-    const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
       method: "POST",
       headers: {
-        "apikey": supabaseAnonKey,
-        "Authorization": `Bearer ${supabaseAnonKey}`,
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        email,
-        password,
+        email: email?.trim(),
+        password: password,
         data: {
           full_name: fullName,
         },
       }),
+      cache: "no-store",
     });
 
-    const data = await response.json();
+    const data = await res.json().catch(() => null);
 
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: data.msg || data.message || data.error_description || "تعذر إنشاء الحساب" },
-        { status: response.status }
-      );
+    if (!res.ok) {
+      const errorDetail =
+        data?.msg ||
+        data?.message ||
+        data?.error_description ||
+        `خطأ من السيرفر (${res.status})`;
+      return NextResponse.json({ error: errorDetail }, { status: res.status });
     }
 
     return NextResponse.json({ success: true, data });
   } catch (err: any) {
+    const exactError = err?.cause?.message || err?.message || String(err);
     return NextResponse.json(
-      { error: err.message || "حدث خطأ غير متوقع في الاتصال" },
+      { error: `تفاصيل الخلل: ${exactError}` },
       { status: 500 }
     );
   }
